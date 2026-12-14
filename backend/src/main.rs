@@ -72,6 +72,11 @@ async fn dispatch(engine: DebuggerEngine, method: String, params: Value) -> Resu
             let parsed = engine.parse_proc(sql);
             serde_json::to_value(parsed).map_err(|e| (-32603, e.to_string()))
         }
+        "debugger/analyzeLines" => {
+            let sql = params["sql"].as_str().unwrap_or("");
+            let result = crate::instrumenter::instrument_tsql(sql, "preview", false, &std::collections::HashMap::new());
+            Ok(json!({ "stepLines": result.step_lines }))
+        }
         "debugger/start" => {
             let req: StartDebugRequest = serde_json::from_value(params)
                 .map_err(|e| (-32602, format!("Invalid start params: {}", e)))?;

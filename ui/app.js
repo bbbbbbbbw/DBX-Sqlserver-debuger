@@ -25,7 +25,25 @@ let paramValues = {};
 let currentVars = {};
 let prevVars = {};
 let stepLines = [];        // 后端返回的可步进行号列表
+let stepLineSet = new Set(); // stepLines 的 Set 形式，用于 O(1) 查询
 let tempBreakpoint = null; // 跳过循环时的目标行标记（仅用于 UI 提示，锁的释放由后端 skipTo 完成）
+
+// 预分析当前 sourceText，获取可打断点的行号（无需 DB 连接）
+let _analyzeTimer = null;
+function scheduleAnalyzeLines() {
+  clearTimeout(_analyzeTimer);
+  _analyzeTimer = setTimeout(async () => {
+    if (!window.dbxPlugin) return;
+    try {
+      const res = await window.dbxPlugin.invoke("debugger/analyzeLines", { sql: sourceText });
+      stepLines = res.stepLines || [];
+      stepLineSet = new Set(stepLines);
+      renderCodeView();
+    } catch {
+      // analyzeLines 失败时不影响功能，保持原 stepLines
+    }
+  }, 300);
+}
 
 // 调用栈：每帧保存父会话快照，用于 stepInto 返回
 let callStack = [];
@@ -300,9 +318,10 @@ function renderCodeView() {
     const row = document.createElement("div");
     row.className = "code-line" + (inRange ? " active" : "");
 
+    const canBreak = stepLineSet.size === 0 || stepLineSet.has(lineNo);
     const gutter = document.createElement("div");
-    gutter.className = "gutter";
-    gutter.title = "点击切换断点";
+    gutter.className = "gutter" + (canBreak ? "" : " no-bp");
+    gutter.title = canBreak ? "点击切换断点" : "此行无可执行语句（BEGIN/END/注释等）";
     gutter.innerHTML = `<span class="bp-dot ${breakpoints.has(lineNo) ? "on" : ""}"></span><span>${lineNo}</span>`;
     gutter.onclick = () => toggleBreakpoint(lineNo);
 
@@ -424,6 +443,7 @@ function setEditMode(enable) {
     $("codeEditor").classList.add("hidden");
     $("codeView").classList.remove("hidden");
     $("btnModeToggle").textContent = "编辑脚本";
+    scheduleAnalyzeLines();
     renderCodeView();
     refreshProcedureParams();
     saveUiState();
@@ -443,6 +463,10 @@ async function saveUiState() {
 }
 
 async function toggleBreakpoint(lineNo) {
+  if (stepLineSet.size > 0 && !stepLineSet.has(lineNo)) {
+    appendLog(`第 ${lineNo} 行无可执行语句，无法设断点`, "info");
+    return;
+  }
   const enabled = !breakpoints.has(lineNo);
   if (enabled) breakpoints.add(lineNo);
   else breakpoints.delete(lineNo);
@@ -534,6 +558,8 @@ async function returnToFrame(idx) {
 function restoreFrame(frame) {
   sourceText = frame.sourceText;
   breakpoints = new Set(frame.breakpoints);
+  stepLines = frame.stepLines || [];
+  stepLineSet = new Set(stepLines);
   sessionId = frame.sessionId;
   currentLine = frame.currentLine;
   currentVars = frame.vars || {};
@@ -879,6 +905,7 @@ async function stepInto() {
     sessionId,
     sourceText,
     breakpoints: Array.from(breakpoints),
+    stepLines: Array.from(stepLines),
     currentLine,
     vars: currentVars,
     lastEventId,
@@ -889,10 +916,13 @@ async function stepInto() {
   stopPolling();
   sourceText = subSql.replace(/\r\n/g, "\n");
   breakpoints = new Set();
+  stepLines = [];
+  stepLineSet = new Set();
   sessionId = null;
   currentLine = null;
   currentVars = {};
   lastEventId = 0;
+  scheduleAnalyzeLines();
   renderCodeView();
   renderCallStack();
   await refreshProcedureParams();
@@ -1009,6 +1039,7 @@ async function resolveConnectionAndRoutine(ctx) {
       if (defSql) {
         sourceText = defSql.replace(/\r\n/g, "\n");
         breakpoints.clear();
+        scheduleAnalyzeLines();
         renderCodeView();
         await refreshProcedureParams();
         appendLog(`已加载 ${fullObj}`, "info");
@@ -1053,6 +1084,7 @@ async function startDebug() {
     );
     sessionId = res.sessionId;
     stepLines = res.stepLines || [];
+    stepLineSet = new Set(stepLines);
     setStatus("running", "运行中...");
     appendLog(`调试会话已启动 (ID: ${sessionId}, 数据库: ${res.database || "默认"})，可单步行数: ${stepLines.length}`, "info");
     startPolling();
@@ -1129,6 +1161,7 @@ async function bootstrap() {
     }
   }
 
+  scheduleAnalyzeLines();
   renderCodeView();
   await refreshProcedureParams();
   await resolveConnectionAndRoutine(window.dbxPlugin.context);

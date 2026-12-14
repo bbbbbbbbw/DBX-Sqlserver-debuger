@@ -315,6 +315,10 @@ button:disabled {
 /* PRINT 日志颜色 */
 .log-entry.print { color: #fbbf24; }
 
+/* 无探针行 gutter 样式（BEGIN/END/注释等） */
+.gutter.no-bp { opacity: 0.3; cursor: default; }
+.gutter.no-bp .bp-dot { pointer-events: none; }
+
 /* 调用栈面包屑 */
 .call-stack-bar {
   display: flex;
