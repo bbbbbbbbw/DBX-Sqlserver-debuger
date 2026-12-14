@@ -1,0 +1,143 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "io.github.dev.mssql-tsql-debugger",
+  "name": "SQL Server T-SQL Debugger",
+  "version": "0.3.1",
+  "publisher": "dev",
+  "description": "Interactive step-through T-SQL debugger for SQL Server with breakpoints, variable watch, stored procedure parameter injection, and rollback transaction sandbox.",
+  "icon": "assets/debugger.svg",
+  "engines": {
+    "dbx": ">=0.6.0",
+    "host_api": "^1.4"
+  },
+  "permissions": [
+    "host.workbench",
+    "host.events",
+    "host.storage",
+    "host.data:read",
+    "host.connections:read"
+  ],
+  "entrypoints": {
+    "ui": {
+      "root": "ui",
+      "entry": "ui/index.html"
+    },
+    "backend": {
+      "protocol_versions": [1],
+      "transport": "stdio-jsonl",
+      "executable": "bin/windows-x64/backend.exe"
+    }
+  },
+  "contributions": [
+    {
+      "type": "connection-provider",
+      "id": "io.github.dev.mssql-tsql-debugger.connection",
+      "label": "SQL Server Debugger",
+      "icon": "assets/debugger.svg",
+      "database_type": "mssql-debugger",
+      "description": "Dedicated SQL Server connection for interactive T-SQL debugging.",
+      "fields": [
+        {
+          "key": "display_name",
+          "label": "Name",
+          "type": "text",
+          "binding": "name",
+          "required": true,
+          "placeholder": "Local SQL Server Debug"
+        },
+        {
+          "key": "host",
+          "label": "Host",
+          "type": "text",
+          "binding": "host",
+          "required": true,
+          "default": "127.0.0.1"
+        },
+        {
+          "key": "port",
+          "label": "Port",
+          "type": "number",
+          "binding": "port",
+          "default": 1433,
+          "required": true
+        },
+        {
+          "key": "database",
+          "label": "Database",
+          "type": "text",
+          "binding": "database",
+          "required": true,
+          "default": "master"
+        },
+        {
+          "key": "username",
+          "label": "Username",
+          "type": "text",
+          "binding": "username",
+          "required": true,
+          "default": "sa"
+        },
+        {
+          "key": "password",
+          "label": "Password",
+          "type": "password",
+          "binding": "password",
+          "required": true
+        },
+        {
+          "key": "trust_cert",
+          "label": "Trust Server Certificate",
+          "type": "boolean",
+          "binding": "config",
+          "default": true
+        }
+      ],
+      "workbench": "io.github.dev.mssql-tsql-debugger.workbench",
+      "capabilities": ["test", "connect", "disconnect"]
+    },
+    {
+      "type": "workbench",
+      "id": "io.github.dev.mssql-tsql-debugger.workbench",
+      "label": "T-SQL Debugger",
+      "icon": "assets/debugger.svg"
+    },
+    {
+      "type": "context-menu",
+      "id": "io.github.dev.mssql-tsql-debugger.debug-routine",
+      "label": "Debug T-SQL Routine",
+      "menu": "routine",
+      "action": {
+        "type": "open-workbench",
+        "workbench": "io.github.dev.mssql-tsql-debugger.workbench"
+      }
+    }
+  ],
+  "localizations": {
+    "zh-CN": {
+      "name": "SQL Server T-SQL 调试器",
+      "description": "支持断点、单步跳过、局部变量实时监视、存储过程参数自动展开与事务回滚沙箱的 SQL Server T-SQL 调试插件。",
+      "contributions": {
+        "io.github.dev.mssql-tsql-debugger.connection": {
+          "label": "SQL Server 调试连接",
+          "description": "用于 T-SQL 交互式断点调试的 SQL Server 专用连接。",
+          "fields": {
+            "display_name": { "label": "连接名称" },
+            "host": { "label": "主机地址" },
+            "port": { "label": "端口" },
+            "database": { "label": "默认数据库" },
+            "username": { "label": "用户名" },
+            "password": { "label": "密码" },
+            "trust_cert": { "label": "信任服务器证书" }
+          }
+        },
+        "io.github.dev.mssql-tsql-debugger.workbench": {
+          "label": "T-SQL 调试工作台"
+        },
+        "io.github.dev.mssql-tsql-debugger.debug-routine": {
+          "label": "使用 T-SQL 调试器调试"
+        }
+      }
+    }
+  }
+}

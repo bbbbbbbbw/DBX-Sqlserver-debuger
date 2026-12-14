@@ -1,0 +1,17 @@
+[package]
+name = "backend"
+version = "0.3.1"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros", "time", "io-std", "io-util"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+tiberius = { version = "0.12", default-features = false, features = ["rustls", "tds73", "chrono"] }
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
+dbx-plugin-sdk = { version = "0.1.0", optional = true }
+
+[patch.crates-io]
+dbx-plugin-sdk = { path = "C:/Users/admin/AppData/Roaming/npm/node_modules/@dbx-app/plugin-cli/sdk-root/plugins/sdk/rust/dbx-plugin-sdk" }

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL Server T-SQL Debugger</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button id="btnStart" class="primary">开始调试 (F5)</button>
+      <button id="btnStep" disabled>单步跳过 (F10)</button>
+      <button id="btnStepInto" disabled>进入子过程 (F11)</button>
+      <button id="btnStepOut" disabled>跳出子过程 (Shift+F11)</button>
+      <button id="btnSkipWhile" disabled>跳过循环 (Shift+F10)</button>
+      <button id="btnContinue" disabled>继续 (F5)</button>
+      <button id="btnStop" class="danger" disabled>停止 (Shift+F5)</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnModeToggle">编辑脚本</button>
+    </div>
+
+    <div class="toolbar-spacer"></div>
+
+    <label class="checkbox-label" title="调试开始时自动开启事务并在结束时 ROLLBACK，避免修改业务数据">
+      <input type="checkbox" id="chkRollback" checked />
+      事务沙箱 (ROLLBACK)
+    </label>
+    <label class="checkbox-label" title="启动调试后立即在首条可执行语句暂停">
+      <input type="checkbox" id="chkStopOnEntry" checked />
+      首行暂停
+    </label>
+    <span id="statusBadge" class="status-badge">空闲</span>
+  </div>
+
+  <div class="main-layout">
+    <div class="left-pane">
+      <div class="pane-header">
+        <span id="scriptTitle">T-SQL 调试脚本（点击行号左侧设置断点）</span>
+        <div class="conn-picker">
+          <select id="connSelect" class="conn-select" title="选择已打开的 SQL Server 调试连接">
+            <option value="">未发现已打开的调试连接</option>
+          </select>
+          <button id="btnRefreshConn" style="padding: 2px 7px; font-size: 11px;">刷新</button>
+        </div>
+      </div>
+      <div id="callStackBar" class="call-stack-bar hidden"></div>
+      <div id="codeView" class="code-view"></div>
+      <textarea id="codeEditor" class="code-editor hidden" spellcheck="false"></textarea>
+    </div>
+
+    <div class="right-pane">
+      <div id="paramsHeader" class="pane-header hidden">
+        <span>存储过程入参</span>
+      </div>
+      <div id="paramsPanel" class="params-panel hidden"></div>
+
+      <div class="pane-header">
+        <span>局部变量 Watch</span>
+        <span id="lineIndicator" class="empty-hint">-</span>
+      </div>
+      <div id="varsPane" class="vars-list">
+        <div class="empty-hint">命中断点或单步暂停后显示变量快照</div>
+      </div>
+
+      <div class="pane-header">
+        <span>调试日志</span>
+        <button id="btnClearLog" style="padding: 1px 6px; font-size: 11px;">清空</button>
+      </div>
+      <div id="logPane" class="log-box"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
